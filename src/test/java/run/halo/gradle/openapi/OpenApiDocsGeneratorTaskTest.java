@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import run.halo.gradle.extension.HaloExtension;
 import run.halo.gradle.extension.HaloPluginExtension;
+import run.halo.gradle.utils.YamlUtils;
 
 class OpenApiDocsGeneratorTaskTest {
 
@@ -54,6 +55,24 @@ class OpenApiDocsGeneratorTaskTest {
                 executor.shutdownNow();
             }
         }
+    }
+
+    @Test
+    void shouldIncludeServerWorkDirInContainerApplicationConfig() throws Exception {
+        var project = ProjectBuilder.builder().withProjectDir(projectDir).build();
+        var haloExtension = project.getExtensions()
+            .create(HaloExtension.EXTENSION_NAME, HaloExtension.class,
+                project.getObjects());
+        haloExtension.setServerWorkDir("/data/halo2");
+        var pluginExtension = project.getExtensions()
+            .create(HaloPluginExtension.EXTENSION_NAME, HaloPluginExtension.class, project);
+        pluginExtension.setPluginName("test-plugin");
+
+        var task = project.getTasks()
+            .create(OpenApiDocsGeneratorTask.TASK_NAME, OpenApiDocsGeneratorTask.class);
+
+        var config = YamlUtils.mapper.readTree(task.buildApplicationConfigJson(8090));
+        assertThat(config.at("/halo/work-dir").asText()).isEqualTo("/data/halo2");
     }
 
     private static String handleOpenApiRequest(ServerSocket serverSocket) throws Exception {

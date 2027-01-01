@@ -321,13 +321,7 @@ public class OpenApiDocsGeneratorTask extends AbstractOpenApiDocsTask {
         String pluginName = getPluginExtension().getPluginName();
 
         List<String> envs = new ArrayList<>();
-        var applicationJson = HaloServerConfigure.builder()
-            .port(containerPort)
-            .externalUrl(haloExtension.getExternalUrl())
-            .fixedPluginPath(buildPluginDestPath(pluginName))
-            .otherConfig(generateSpringDocApplicationConfig())
-            .build()
-            .toApplicationJsonString();
+        var applicationJson = buildApplicationConfigJson(containerPort);
         envs.add("SPRING_APPLICATION_JSON=" + applicationJson);
         containerCommand.withEnv(envs);
 
@@ -360,5 +354,18 @@ public class OpenApiDocsGeneratorTask extends AbstractOpenApiDocsTask {
         hostConfig.withBinds(binds);
 
         containerCommand.withHostConfig(hostConfig);
+    }
+
+    String buildApplicationConfigJson(int port) {
+        var haloExtension = getProject().getExtensions().getByType(HaloExtension.class);
+        var pluginName = getPluginExtension().getPluginName();
+        return HaloServerConfigure.builder()
+            .port(port)
+            .externalUrl(haloExtension.getExternalUrl())
+            .workDir(haloExtension.getServerWorkDir())
+            .fixedPluginPath(buildPluginDestPath(pluginName))
+            .otherConfig(generateSpringDocApplicationConfig())
+            .build()
+            .toApplicationJsonString();
     }
 }
